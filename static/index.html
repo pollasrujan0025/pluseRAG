@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseRAG — Live GitHub Release Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-glow ambient-glow--cyan" aria-hidden="true"></div>
+  <div class="ambient-glow ambient-glow--violet" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="glass-card topbar tilt-card" data-tilt-max="3">
+      <div class="brand">
+        <div class="brand-orb" id="pulse-indicator" aria-hidden="true"></div>
+        <div>
+          <h1 class="brand-title">PulseRAG</h1>
+          <p class="brand-subtitle">Live GitHub Release &amp; PDF Vector Stream &middot; Gemini + JSON Vector Store</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="metric-badge" id="chunks-badge" title="Total release chunks indexed in JSON Vector Store">
+          <span class="metric-dot"></span>
+          <span id="chunks-count">--</span>
+          <span class="metric-label">chunks</span>
+        </div>
+
+        <div class="metric-badge metric-badge--ttft" id="ttft-badge" title="Time to First Token latency">
+          <span class="metric-label">TTFT</span>
+          <span id="ttft-value">-- ms</span>
+        </div>
+
+        <button type="button" id="sync-btn" class="btn btn-primary">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span class="btn-text">Sync Now</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="sync-banner" class="sync-banner hidden" role="status" aria-live="polite"></div>
+
+    <main class="workspace-grid">
+      <section class="glass-card query-card tilt-card" data-tilt-max="3.5" aria-label="Ask PulseRAG">
+        <div class="card-header">
+          <div>
+            <h2>Query Release &amp; PDF Vector Space</h2>
+            <p class="card-caption">Ask grounded questions across the latest 2 releases per tracked repo or uploaded PDFs.</p>
+          </div>
+          <div class="filter-group">
+            <label for="repo-filter" class="filter-label">Repository / Source</label>
+            <select id="repo-filter" class="select-input">
+              <option value="">All Sources</option>
+              <option value="fastapi/fastapi">fastapi/fastapi</option>
+              <option value="googleapis/python-genai">googleapis/python-genai</option>
+              <option value="huggingface/transformers">huggingface/transformers</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="pdf-dropzone" class="pdf-dropzone" tabindex="0" role="button" aria-label="Upload PDF document">
+          <input type="file" id="pdf-file-input" accept=".pdf,application/pdf" hidden />
+          <div class="pdf-dropzone-info">
+            <span class="pdf-badge">PDF</span>
+            <span id="pdf-dropzone-text" class="pdf-dropzone-text">
+              Drop a <code>.pdf</code> here (max 10 MB) or click <strong>Upload PDF</strong> to index local documents
+            </span>
+          </div>
+          <button type="button" id="upload-pdf-btn" class="btn btn-secondary">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-text">Upload PDF</span>
+          </button>
+        </div>
+
+        <form id="ask-form" class="ask-form">
+          <div class="textarea-wrap">
+            <textarea
+              id="question-input"
+              rows="3"
+              placeholder="Ask about recent releases, breaking changes, new models, or bug fixes..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="form-footer">
+            <div class="quick-prompts" aria-label="Sample questions">
+              <button type="button" class="prompt-chip" data-repo="fastapi/fastapi" data-prompt="What are the most notable updates in the latest FastAPI releases?">
+                FastAPI updates
+              </button>
+              <button type="button" class="prompt-chip" data-repo="googleapis/python-genai" data-prompt="What new features or fixes shipped in recent googleapis/python-genai releases?">
+                python-genai changes
+              </button>
+              <button type="button" class="prompt-chip" data-repo="huggingface/transformers" data-prompt="Summarize new model support or highlights in recent huggingface/transformers releases.">
+                Transformers highlights
+              </button>
+            </div>
+
+            <button type="submit" id="ask-btn" class="btn btn-accent">
+              <span class="btn-text">Ask Stream</span>
+              <span class="btn-shortcut">Enter</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="glass-card answer-card tilt-card" id="answer-card" data-tilt-max="2.5" aria-label="Grounded Answer">
+        <div class="card-header">
+          <div class="stream-status-wrap">
+            <span class="status-pill" id="stream-status">Idle</span>
+            <span class="model-tag">gemini-3.5-flash-lite &middot; gemini-embedding-2</span>
+          </div>
+          <span class="latency-inline" id="answer-meta"></span>
+        </div>
+
+        <div id="answer-output" class="answer-output">
+          <div class="empty-state">
+            <p>Click <strong>Sync Now</strong> to ingest the latest GitHub releases into local JSON Vector Store, then ask any question to stream a citation-grounded response.</p>
+          </div>
+        </div>
+
+        <div id="citations-section" class="citations-section hidden">
+          <div class="section-label">Grounded Release Citations</div>
+          <div id="citations-container" class="citations-container"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
